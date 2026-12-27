@@ -70,6 +70,19 @@ class QuerySetTestCase(TestCase):
         with self.assertNumQueries(0):
             self.assertEqual(widgets[0].owner.name, "test owner")
 
+    def test_select_related_fields_rejects_bare_relationship(self):
+        with self.assertRaisesMessage(ValueError, "owner") as error:
+            qs.select_related_fields("owner")
+        self.assertIn("qs.select_related(", str(error.exception))
+
+    def test_select_related_fields_reports_only_invalid_fields(self):
+        with self.assertRaises(ValueError) as error:
+            qs.select_related_fields("name", "owner__name", "value")
+        message = str(error.exception)
+        self.assertIn("name", message)
+        self.assertIn("value", message)
+        self.assertNotIn("owner__name", message)
+
     def test_prefetch_forward_relationship(self):
         Widget.objects.create(
             name="test widget", owner=Owner.objects.create(name="test owner")
