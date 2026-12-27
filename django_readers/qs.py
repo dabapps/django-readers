@@ -91,6 +91,14 @@ def select_related_fields(*fields):
     """
     Like select_related, but selects only specific fields from the related objects
     """
+    invalid_fields = [repr(field) for field in fields if LOOKUP_SEP not in field]
+    if invalid_fields:
+        raise ValueError(
+            "select_related_fields expects related field paths. "
+            f"Missing '{LOOKUP_SEP}' in {', '.join(invalid_fields)}. "
+            "Use qs.select_related() for relationships or qs.include_fields() "
+            "for local fields."
+        )
     return pipe(
         select_related(*{field.rpartition(LOOKUP_SEP)[0] for field in fields}),
         include_fields(*fields),
